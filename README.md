@@ -97,3 +97,43 @@ The required book data is already present in the HTML returned by the server, so
 ## Ethics
 
 Use an official API when one exists. Never bypass logins, paywalls, or blocks. Collect only the data needed for the stated purpose, respect the target site's rules, and check the terms and permissions before adapting this scraper to another website.
+
+## Book Enrichment API
+
+The enrichment API accepts book metadata and returns a structured enrichment response containing a category, summary, quality flags, confidence score and human review indicator.
+
+### Running the API
+
+```bash
+npm run dev:api
+```
+
+### Endpoints
+
+- `GET /health` — Check API availability.
+- `POST /enrich` — Validate and enrich book metadata.
+
+### Valid request
+
+```bash
+curl -X POST http://localhost:3000/enrich \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Python Basics","description":"An introduction to Python programming.","price":19.99,"rating":4}'
+```
+
+Expected response (`200 OK`):
+
+```json
+{
+  "category": "other",
+  "summary": "An introduction to Python programming.",
+  "quality_flags": ["insufficient_information"],
+  "confidence": 0.3,
+  "needs_review": true
+}
+```
+
+### Invalid request
+
+```bash
+curl -

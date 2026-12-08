@@ -136,4 +136,24 @@ Expected response (`200 OK`):
 ### Invalid request
 
 ```bash
-curl -
+curl -X POST http://localhost:3000/enrich \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Python Basics","price":-10}'
+```
+
+Returns `400 Bad Request` with validation errors identifying the invalid field.
+
+### Stub mode
+
+Set `LLM_STUB=1` in the `.env` file to enable deterministic enrichment responses without making external LLM requests.
+
+Stub responses are intended for development and testing, not actual AI classification.
+
+### Testing
+
+```bash
+npm test
+npm run build
+```
+
+The API uses Zod for runtime validation, TypeScript for static type safety, and separate route and service layers to maintain separation of concerns.

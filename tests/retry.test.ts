@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { shouldRetry,withRetry} from "../src/llm/retry.js";
-
+import Anthropic from "@anthropic-ai/sdk";
 test("does not retry authentication errors", () => {
     const error = { status: 401 };
 

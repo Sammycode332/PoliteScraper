@@ -5,7 +5,7 @@ import {
     enrichmentInputSchema,
     enrichmentOutputSchema
 } from "../schemas/enrichment.js";
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
 import { enrichBook,enrichBookLive } from "../services/enrichment.js";
 const router = Router();
 
@@ -46,7 +46,7 @@ router.post("/", async (req: Request, res: Response) => {
         })
         
     }
-    if (error instanceof OpenAI.APIConnectionTimeoutError){
+    if (error instanceof Anthropic.APIConnectionTimeoutError){
         return res.status(504).json({
             message: "The AI provider took too long to respond. Please try again"
         })

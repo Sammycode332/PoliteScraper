@@ -1,34 +1,34 @@
-import { resolve } from "node:dns";
-import OpenAI from "openai";
 
-import { makeChatCompletionReadableStreamMessageChunk } from "openai/lib/ChatCompletionStream.js";
-import { sleep,shouldRetry,getRetryDelay,getRetryAfterMs,withRetry} from "./retry.js";
+import Anthropic from "@anthropic-ai/sdk";
+import {
+    shouldRetry,
+    getRetryDelay,
+    getRetryAfterMs,
+    withRetry
+} from "./retry.js";
+
 export type LLMCOMPLETION = {
     content: string;
     model: string;
     inputTokens: number;
     outputTokens: number;
     durationMs: number;
-}
+};
+
 const MAX_RETRIES = 3;
 
-export function createLLMClient(): OpenAI {
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    const baseURL = process.env.LLM_BASE_URL;
+export function createLLMClient(): Anthropic {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
 
     if (!apiKey) {
-        throw new Error("LLM API key is missing");
+        throw new Error("Anthropic API key is missing");
     }
 
-    if (!baseURL) {
-        throw new Error("LLM base URL is missing");
-    }
-
-    return new OpenAI({
+    return new Anthropic({
         apiKey,
-        baseURL,
-        timeout:30_000,
-        maxRetries:0
+        baseURL: process.env.LLM_BASE_URL,
+        timeout: 30_000,
+        maxRetries: 0
     });
 }
 
@@ -36,44 +36,43 @@ export async function complete(
     systemPrompt: string,
     userInput: string
 ): Promise<LLMCOMPLETION> {
-
     const client = createLLMClient();
-    const startTime = Date.now()
-    const llm = process.env.LLM_MODEL;
+    const startTime = Date.now();
+    const model = process.env.LLM_MODEL;
 
-    if (!llm) {
+    if (!model) {
         throw new Error("LLM model is missing");
     }
 
     const response = await withRetry(
-        () => client.chat.completions.create({
-            model: llm,
+        () => client.messages.create({
+            model,
+            max_tokens: 1024,
+            system: systemPrompt,
             messages: [
-                {
-                    role: "system",
-                    content: systemPrompt
-                },
                 {
                     role: "user",
                     content: userInput
                 }
-            ],
-            temperature: 0
+            ]
         }),
         MAX_RETRIES
     );
 
-    const content = response.choices[0]?.message.content;
+    const content = response.content
+        .filter((block) => block.type === "text")
+        .map((block) => block.text)
+        .join("\n");
 
-    if (!content || !content.trim()) {
+    if (!content.trim()) {
         throw new Error("LLM returned empty content");
     }
 
     return {
-    content,
-    model: response.model,
-    inputTokens: response.usage?.prompt_tokens ?? 0,
-    outputTokens: response.usage?.completion_tokens ?? 0,
-    durationMs: Date.now() - startTime
-}
+        content,
+        model: response.model,
+        inputTokens: response.usage.input_tokens,
+        outputTokens: response.usage.output_tokens,
+        durationMs: Date.now() - startTime
+    };
 }
